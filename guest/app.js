@@ -172,7 +172,7 @@
         <label class="check"><input type="checkbox" ${state.agreed ? "checked" : ""} data-bind="agreed"> ${esc(L.agree)}</label>
         <div class="err">${esc(L.errAgree)}</div>
       </div>
-      <div id="turnstile"></div>
+      <div id="ts-box"></div>
       <div class="alert" id="alert"></div>
       <div class="nav">
         <button type="button" class="btn ghost" data-back>${esc(L.back)}</button>
@@ -414,7 +414,7 @@
     } catch (e) {
       state.sending = false;
       state.tsToken = "";
-      if (window.turnstile && turnstileId !== null) window.turnstile.reset(turnstileId);
+      if (tsReady() && turnstileId !== null) window.turnstile.reset(turnstileId);
       btn.disabled = false;
       btn.textContent = L.retry;
       alert.textContent = L.errSend;
@@ -434,12 +434,13 @@
   // ------------------------------------------------------------ Turnstile
 
   let turnstileId = null;
+  const tsReady = () => !!(window.turnstile && typeof window.turnstile.render === "function");
   let turnstileLoading = null;
   function mountTurnstile() {
     const key = window.CONFIG.TURNSTILE_SITEKEY;
     if (!key) return;
     const ready = () => {
-      const el = $("#turnstile");
+      const el = $("#ts-box");
       if (!el) return;
       turnstileId = window.turnstile.render(el, {
         sitekey: key,
@@ -448,7 +449,7 @@
         "expired-callback": () => { state.tsToken = ""; },
       });
     };
-    if (window.turnstile) return ready();
+    if (tsReady()) return ready();
     if (!turnstileLoading) {
       turnstileLoading = new Promise((res) => {
         const s = document.createElement("script");
