@@ -17,7 +17,7 @@
     checkin: "",
     checkout: "",
     people: Array.from({ length: MAX_GUESTS }, () => ({
-      name: "", nationality: "", residence: "", address: "", contact: "", passport_no: "", photo: null,
+      name: "", nationality: "", residence: "", japanese: "", address: "", contact: "", passport_no: "", photo: null,
     })),
     agreed: false,
     tsToken: "",
@@ -124,6 +124,7 @@
     const p = state.people[i];
     const heading = i === 0 ? `${L.representative}` : L.guest(i + 1);
     const overseas = p.residence === "overseas";
+    const needPassport = overseas && p.japanese === "no";
     const id = (k) => `f-${k}-${i}`;
     const text = (k, label, type = "text", ac = "") => `
       <div class="field" data-f="${k}">
@@ -143,9 +144,17 @@
         </div>
         <div class="err">${esc(L.errChoose)}</div>
       </div>
+      <div class="field overseas-only" data-f="japanese" ${overseas ? "" : "hidden"}>
+        <div class="label">${esc(L.japaneseQ)} ${reqTag(L)}</div>
+        <div class="radios" role="radiogroup" aria-label="${esc(L.japaneseQ)}">
+          <label><input type="radio" name="jp-${i}" value="yes" ${p.japanese === "yes" ? "checked" : ""} data-bind="p.japanese"> ${esc(L.yes)}</label>
+          <label><input type="radio" name="jp-${i}" value="no" ${p.japanese === "no" ? "checked" : ""} data-bind="p.japanese"> ${esc(L.no)}</label>
+        </div>
+        <div class="err">${esc(L.errChoose)}</div>
+      </div>
       ${text("address", L.address, "text", i === 0 ? "street-address" : "off")}
       ${text("contact", L.contact, "tel", i === 0 ? "tel" : "off")}
-      <div class="passport-only" ${overseas ? "" : "hidden"}>
+      <div class="passport-only" ${needPassport ? "" : "hidden"}>
         <div class="field" data-f="passport_no">
           <label for="${id("passport_no")}">${esc(L.passportNo)} ${reqTag(L)}</label>
           <input type="text" id="${id("passport_no")}" value="${esc(p.passport_no)}" data-bind="p.passport_no" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false">
@@ -207,8 +216,10 @@
             v = nv;
           }
           state.people[i][k] = typeof v === "string" ? v.trimStart() : v;
-          if (k === "residence") {
-            root.querySelector(".passport-only").hidden = v !== "overseas";
+          if (k === "residence" || k === "japanese") {
+            const p = state.people[i];
+            root.querySelector(".overseas-only").hidden = p.residence !== "overseas";
+            root.querySelector(".passport-only").hidden = !(p.residence === "overseas" && p.japanese === "no");
           }
         } else state[key] = v;
         el.closest(".field")?.classList.remove("invalid");
@@ -281,7 +292,8 @@
         if (!p[k]) fail(k, L.errRequired);
       }
       if (!p.residence) fail("residence");
-      if (p.residence === "overseas") {
+      if (p.residence === "overseas" && !p.japanese) fail("japanese");
+      if (p.residence === "overseas" && p.japanese === "no") {
         if (!p.passport_no) fail("passport_no", L.errRequired);
         else if (!/^[A-Z0-9]{5,20}$/.test(p.passport_no)) fail("passport_no", L.errPassport);
         if (!p.photo) fail("photo");
@@ -361,8 +373,12 @@
         contact: p.contact.trim(),
       };
       if (p.residence === "overseas") {
-        o.passport_no = p.passport_no;
-        o.passport_photo = { type: p.photo.type, data: p.photo.data };
+        o.japanese_national = p.japanese === "yes";
+        // 旅券の提示・写しの保存が必要なのは「日本国内に住所を有しない外国人」だけ
+        if (p.japanese === "no") {
+          o.passport_no = p.passport_no;
+          o.passport_photo = { type: p.photo.type, data: p.photo.data };
+        }
       }
       return o;
     });
