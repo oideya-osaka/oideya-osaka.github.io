@@ -135,7 +135,6 @@
     return `
       <h2 tabindex="-1">${esc(heading)}</h2>
       ${text("name", L.name, "text", i === 0 ? "name" : "off")}
-      ${text("nationality", L.nationality, "text", "off")}
       <div class="field" data-f="residence">
         <div class="label">${esc(L.residence)} ${reqTag(L)}</div>
         <div class="radios" role="radiogroup" aria-label="${esc(L.residence)}">
@@ -155,6 +154,7 @@
       ${text("address", L.address, "text", i === 0 ? "street-address" : "off")}
       ${text("contact", L.contact, "tel", i === 0 ? "tel" : "off")}
       <div class="passport-only" ${needPassport ? "" : "hidden"}>
+        ${text("nationality", L.nationality, "text", "off")}
         <div class="field" data-f="passport_no">
           <label for="${id("passport_no")}">${esc(L.passportNo)} ${reqTag(L)}</label>
           <input type="text" id="${id("passport_no")}" value="${esc(p.passport_no)}" data-bind="p.passport_no" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false">
@@ -287,13 +287,15 @@
       else if (state.checkin && state.checkout <= state.checkin) fail("checkout", L.errDates);
     } else if (isGuestStep(state.step)) {
       const p = state.people[state.step - 1];
-      for (const k of ["name", "nationality", "address", "contact"]) {
+      for (const k of ["name", "address", "contact"]) {
         p[k] = (p[k] || "").trim();
         if (!p[k]) fail(k, L.errRequired);
       }
       if (!p.residence) fail("residence");
       if (p.residence === "overseas" && !p.japanese) fail("japanese");
       if (p.residence === "overseas" && p.japanese === "no") {
+        p.nationality = (p.nationality || "").trim();
+        if (!p.nationality) fail("nationality", L.errRequired);
         if (!p.passport_no) fail("passport_no", L.errRequired);
         else if (!/^[A-Z0-9]{5,20}$/.test(p.passport_no)) fail("passport_no", L.errPassport);
         if (!p.photo) fail("photo");
@@ -367,7 +369,6 @@
     const people = state.people.slice(0, state.guests).map((p) => {
       const o = {
         name: p.name.trim(),
-        nationality: p.nationality.trim(),
         residence: p.residence,
         address: p.address.trim(),
         contact: p.contact.trim(),
@@ -376,6 +377,7 @@
         o.japanese_national = p.japanese === "yes";
         // 旅券の提示・写しの保存が必要なのは「日本国内に住所を有しない外国人」だけ
         if (p.japanese === "no") {
+          o.nationality = p.nationality.trim();
           o.passport_no = p.passport_no;
           o.passport_photo = { type: p.photo.type, data: p.photo.data };
         }
