@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /guest/
+Disallow: /blog/posts/template.html
+Disallow: /blog/posts/template-en.html
+
+Sitemap: https://oideya-osaka.github.io/sitemap.xml
